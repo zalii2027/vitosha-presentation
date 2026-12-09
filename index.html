@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пътеките на Витоша – презентация</title>
+<link rel="stylesheet" href="assets/fonts/onest.css">
+<style>
+/* same tokens as vitosha trails (globals.css) */
+:root {
+  --ground: oklch(0.955 0.012 135);
+  --surface: oklch(0.915 0.02 140);
+  --surface-2: oklch(0.87 0.028 145);
+  --snow: oklch(0.99 0.004 130);
+  --ink: oklch(0.26 0.045 158);
+  --muted: oklch(0.4 0.04 158);
+  --accent: oklch(0.5 0.13 150);
+  --accent-ink: oklch(0.99 0.004 130);
+  --field: oklch(0.31 0.06 158);
+  --field-ink: oklch(0.95 0.015 135);
+  --edge: oklch(0.26 0.045 158 / 0.14);
+  --leaf: oklch(0.72 0.15 135);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --bounce: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--ground); overflow: hidden; }
+body { font-family: 'Onest', system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+body.idle { cursor: none; }
+
+/* the 1920x1080 stage, scaled to fit any screen */
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: var(--ground); }
+/* contour lines baked into tinted images (a css mask gets blocked when the page is opened as a file) */
+#pan { position: absolute; inset: -14%; transform: translate(var(--px, 0px), var(--py, 0px)) scale(var(--ps, 1)) rotate(var(--pr, 0deg)); transition: transform 1.6s var(--ease-out); pointer-events: none; }
+.topo { position: absolute; inset: 0; background: url(assets/img/topo-light.webp) center / cover no-repeat; animation: drift 26s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate(0, 0) rotate(0deg) scale(1); } to { transform: translate(-90px, -60px) rotate(1.2deg) scale(1.05); } }
+
+.slide { position: absolute; inset: 0; padding: 120px 128px; display: flex; flex-direction: column; justify-content: center; visibility: hidden; opacity: 0; transition: opacity 0.5s var(--ease-out), visibility 0s 0.5s; }
+.slide.on { visibility: visible; opacity: 1; transition: opacity 0.5s var(--ease-out); }
+.slide.field { background: var(--field); color: var(--field-ink); }
+.slide.field .topo-in { position: absolute; inset: -14%; background: url(assets/img/topo-dark.webp) center / cover no-repeat; transform: translate(var(--px, 0px), var(--py, 0px)) scale(var(--ps, 1)); transition: transform 1.6s var(--ease-out); animation: drift 60s ease-in-out infinite alternate; }
+
+/* type, like the site: big tight headings, calm body */
+.eyebrow { font-size: 26px; font-weight: 600; letter-spacing: 0.02em; color: var(--accent); margin-bottom: 28px; display: flex; align-items: center; gap: 14px; }
+.eyebrow::before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: currentColor; }
+.field .eyebrow { color: var(--leaf); }
+h1 { font-size: 150px; font-weight: 750; line-height: 0.98; letter-spacing: -0.035em; }
+h2 { font-size: 92px; font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; }
+.lead { font-size: 36px; line-height: 1.4; color: var(--muted); max-width: 640px; margin-top: 32px; }
+.field .lead { color: oklch(0.86 0.03 140); }
+.vid .lead { color: oklch(0.86 0.03 140); font-size: 44px; }
+.accent { color: var(--accent); }
+.field .accent { color: var(--leaf); }
+.chip { display: inline-flex; align-items: center; gap: 12px; padding: 14px 30px; border-radius: 999px; font-size: 34px; font-weight: 600; background: var(--accent); color: var(--accent-ink); margin-top: 44px; align-self: flex-start; }
+
+/* layouts */
+.split { display: grid; grid-template-columns: 600px 1fr; gap: 88px; align-items: center; height: 100%; }
+.shot { width: 100%; border-radius: 28px; overflow: hidden; background: var(--snow); border: 1px solid var(--edge); padding: 10px; }
+.shot img { display: block; width: 100%; border-radius: 20px; }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 72px; }
+.card { background: var(--snow); border-radius: 28px; padding: 44px 40px; border: 1px solid var(--edge); }
+.card .ch { display: flex; align-items: center; gap: 16px; }
+.card .ch svg { flex: none; width: 40px; height: 40px; color: var(--accent); }
+.card h3 { font-size: 38px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+.card p { font-size: 27px; color: var(--muted); line-height: 1.35; margin-top: 12px; }
+.nums { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 24px; margin-top: 72px; }
+.num { background: var(--snow); border-radius: 28px; padding: 48px 48px 44px; border: 1px solid var(--edge); }
+.field .num { background: oklch(0.36 0.06 158); border-color: oklch(1 0 0 / 0.1); }
+.num b { display: block; font-size: 140px; font-weight: 750; line-height: 1; letter-spacing: -0.04em; color: var(--accent); }
+.field .num b { color: var(--leaf); }
+.num span { display: block; font-size: 32px; font-weight: 500; margin-top: 16px; line-height: 1.25; }
+.steps { display: flex; flex-direction: column; gap: 22px; margin-top: 8px; }
+.step { display: flex; align-items: center; gap: 28px; background: var(--snow); border: 1px solid var(--edge); border-radius: 24px; padding: 26px 32px; }
+.step i { flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-style: normal; font-size: 30px; font-weight: 700; display: grid; place-items: center; }
+.step span { font-size: 34px; font-weight: 600; line-height: 1.2; }
+.wide .steps { max-width: 1200px; margin-top: 64px; }
+
+/* video slides */
+.slide.vid { padding: 0; background: var(--ground); }
+.slide.vid .ph { background: var(--field); }
+.slide.vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.slide.vid .topo-in { position: absolute; inset: -14%; background: url(assets/img/topo-dark.webp) center / cover no-repeat; animation: drift 60s ease-in-out infinite alternate; }
+.slide.vid .ph { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; padding: 128px; }
+.slide.vid.missing .ph { display: flex; }
+.slide.vid.missing video { display: none; }
+
+/* motion: things arrive when their slide comes on (staggered), cards bounce, shots drift */
+.a { opacity: 0; }
+.slide.on .a { animation: rise 0.9s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 110ms + 120ms); }
+.slide.on .card.a, .slide.on .num.a, .slide.on .step.a { animation-name: pop; animation-timing-function: var(--bounce); }
+@keyframes rise { from { opacity: 0; transform: translateY(46px); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes pop { from { opacity: 0; transform: translateY(60px) scale(0.92); } to { opacity: 1; transform: none; } }
+.slide.on .shot.a { animation: shotIn 1.1s var(--ease-out) both, float 9s ease-in-out 1.2s infinite alternate; animation-delay: 260ms, 1.36s; }
+@keyframes shotIn { from { opacity: 0; transform: translateY(70px) scale(0.94) rotate(1.5deg); } to { opacity: 1; transform: none; } }
+@keyframes float { from { transform: none; } to { transform: translateY(-14px) scale(1.012); } }
+.frag { opacity: 0; transform: translateY(30px); filter: blur(6px); transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out), filter 0.6s var(--ease-out); }
+.frag.shown { opacity: 1; transform: none; filter: blur(0); }
+.slide.on .count { animation: none; }
+
+
+/* question cards: options pop in, the click reveals the right one */
+.opts { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 24px; margin-top: 72px; max-width: 1500px; }
+.opt { display: flex; align-items: center; gap: 24px; background: oklch(0.36 0.06 158); border: 1px solid oklch(1 0 0 / 0.1); border-radius: 28px; padding: 40px 44px; font-size: 52px; font-weight: 700; letter-spacing: -0.02em; transition: opacity 0.5s var(--ease-out), transform 0.6s var(--bounce), background-color 0.4s var(--ease-out), color 0.4s var(--ease-out); }
+.opt i { font-style: normal; font-size: 30px; width: 64px; height: 64px; flex: none; border-radius: 50%; display: grid; place-items: center; background: oklch(1 0 0 / 0.1); color: var(--leaf); }
+.opt i:empty { display: none; }
+.slide.on .opt.a { opacity: 1; animation-fill-mode: backwards; transition: opacity 0.5s var(--ease-out), scale 0.6s var(--bounce), background-color 0.4s var(--ease-out), color 0.4s var(--ease-out); }
+.slide.on:has(.reveal.shown) .opt.a:not(.ok) { opacity: 0.28; scale: 0.95; }
+.slide.on:has(.reveal.shown) .opt.a.ok { background: var(--leaf); color: var(--ink); scale: 1.06; }
+.slide:has(.reveal.shown) .opt.ok i { background: var(--ink); color: var(--leaf); }
+
+/* bottom bar */
+#bar { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--accent); width: 0; transition: width 0.6s var(--ease-out); }
+#help { position: fixed; right: 18px; bottom: 14px; font: 500 14px 'Onest', sans-serif; color: var(--muted); opacity: 0.9; transition: opacity 0.4s; }
+body.idle #help { opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+<div id="pan"><div class="topo"></div></div>
+
+<!-- intro video -->
+<section class="slide vid" data-video="assets/video/1-intro.mp4">
+  <video src="assets/video/1-intro.mp4" playsinline preload="auto"></video>
+  <div class="ph"><div class="topo-in"></div>
+    <p class="eyebrow a" style="--i:0;color:var(--leaf)">Проект по гражданско образование</p>
+    <h1 class="a" style="--i:1;color:var(--field-ink)">Пътеките<br>на Витоша</h1>
+    <p class="chip a" style="--i:2">Витоша за всеки</p>
+  </div>
+</section>
+
+<!-- hook -->
+<section class="slide">
+  <h1 class="a" style="--i:0;font-size:132px">Кога за последно<br>беше на <span class="accent">Витоша</span>?</h1>
+  <p class="lead frag" style="max-width:none;font-size:44px">А защо не по-често?</p>
+</section>
+
+<!-- problem -->
+<section class="slide">
+  <p class="eyebrow a" style="--i:0">Проблемът</p>
+  <h2 class="a" style="--i:1">Планината е на 30 минути<br>от центъра на София.</h2>
+  <h2 class="frag accent" style="margin-top:36px">Но коя пътека е за мен?</h2>
+</section>
+
+<!-- for whom -->
+<section class="slide">
+  <p class="eyebrow a" style="--i:0">За кого е</p>
+  <h2 class="a" style="--i:1">За всеки, не само за планинари</h2>
+  <div class="cards">
+    <div class="card a" style="--i:3"><div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v6m0 0-3 7m3-7 3 7M8 11h8"/><path d="M17 11l2 10"/></svg><h3>Баби и дядовци</h3></div><p>Леки пътеки без стръмно</p></div>
+    <div class="card a" style="--i:4"><div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a7 7 0 0 1 7 7H4"/><path d="M4 10a8 8 0 0 0 15 2h2"/><circle cx="7" cy="19" r="2"/><circle cx="16" cy="19" r="2"/></svg><h3>Деца и колички</h3></div><p>Кои пътеки стават за количка</p></div>
+    <div class="card a" style="--i:5"><div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg><h3>Начинаещи</h3></div><p>Колко е дълго и колко трудно</p></div>
+    <div class="card a" style="--i:6"><div class="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21l-1-3m9 3 1-3"/><circle cx="8" cy="14.5" r="0.6"/><circle cx="16" cy="14.5" r="0.6"/></svg><h3>Без кола</h3></div><p>Как се стига с автобус</p></div>
+  </div>
+</section>
+
+<!-- the site -->
+<section class="slide">
+  <div class="split">
+    <div><p class="eyebrow a" style="--i:0">Решението</p><h2 class="a" style="--i:1">Един сайт.<br>Безкрайни пътеки.</h2><p class="lead a" style="--i:2">Започваме с 8, подбрани и обиколени от нас. И добавяме още.</p></div>
+    <div class="shot a"><img src="assets/img/home.png" alt=""></div>
+  </div>
+</section>
+
+<section class="slide field ask">
+  <div class="topo-in"></div>
+  <p class="eyebrow a" style="--i:0">Въпрос към вас</p>
+  <h2 class="a" style="--i:1;font-size:84px">Баба ти иска да дойде на Витоша.<br>Не е ходила от 20 години, има болно<br>коляно и няма кола.<br><span class="accent">Как ще ѝ избереш пътека?</span></h2>
+  <p class="lead frag" style="max-width:none;font-size:52px;font-weight:600;color:var(--leaf)">Ето как става за 20 секунди.</p>
+</section>
+
+<section class="slide vid" data-video="assets/video/2-demo.mp4">
+  <video src="assets/video/2-demo.mp4" playsinline preload="auto"></video>
+  <div class="ph"><div class="topo-in"></div>
+    <h1 class="a" style="--i:0;color:var(--field-ink)">Демо</h1>
+  </div>
+</section>
+
+<!-- quiz -->
+<section class="slide">
+  <div class="split">
+    <div><p class="eyebrow a" style="--i:0">Намери пътека</p><h2 class="a" style="--i:1">5 въпроса.<br>Твоята пътека.</h2><p class="lead a" style="--i:2">Кой идва с теб? Колко време имаш? С кола ли си?</p></div>
+    <div class="shot a"><img src="assets/img/quiz1.png" alt=""></div>
+  </div>
+</section>
+
+<!-- trail page -->
+<section class="slide">
+  <div class="split">
+    <div><p class="eyebrow a" style="--i:0">Всяка пътека</p><h2 class="a" style="--i:1">Всичко<br>на едно място</h2><p class="lead a" style="--i:2">Дължина, време, трудност, количка, деца.</p></div>
+    <div class="shot a"><img src="assets/img/trail-top.png" alt=""></div>
+  </div>
+</section>
+
+<!-- map -->
+<section class="slide">
+  <div class="split">
+    <div><p class="eyebrow a" style="--i:0">Картата</p><h2 class="a" style="--i:1">Виждаш пътя, преди да тръгнеш</h2><p class="lead a" style="--i:2">3D планина, сателит и карта. От А до Б.</p></div>
+    <div class="shot a"><img src="assets/img/trail-map.png" alt=""></div>
+  </div>
+</section>
+
+<!-- google maps -->
+<section class="slide">
+  <div class="split">
+    <div><p class="eyebrow a" style="--i:0">Как да стигнеш</p>
+      <div class="steps">
+        <div class="step a" style="--i:1"><i>1</i><span>„Упътване до началото“</span></div>
+        <div class="step a" style="--i:2"><i>2</i><span>Отваря се Google Maps</span></div>
+        <div class="step a" style="--i:3"><i>3</i><span>Води те до старта</span></div>
+      </div>
+    </div>
+    <div class="shot a"><img src="assets/img/trail-gmaps.png" alt=""></div>
+  </div>
+</section>
+
+<section class="slide field ask">
+  <div class="topo-in"></div>
+  <p class="eyebrow a" style="--i:0">Въпрос към вас</p>
+  <h2 class="a" style="--i:1;font-size:96px">Кой ще те спаси, ако се изгубиш<br>в планината?</h2>
+  <div class="opts" style="--n:3">
+    <div class="opt a" style="--i:3"><i>А</i>Google Maps</div>
+    <div class="opt a ok" style="--i:4"><i>Б</i>1470</div>
+    <div class="opt a" style="--i:5"><i>В</i>Мама</div>
+  </div>
+  <span class="frag reveal"></span>
+</section>
+
+<section class="slide field ask">
+  <div class="topo-in"></div>
+  <p class="eyebrow a" style="--i:0">Въпрос към вас</p>
+  <h2 class="a" style="--i:1;font-size:110px">Вярно или не:<br>на Витоша има мечки.</h2>
+  <div class="opts" style="--n:2">
+    <div class="opt a ok" style="--i:3"><i></i>Вярно</div>
+    <div class="opt a" style="--i:4"><i></i>Невярно</div>
+  </div>
+  <span class="frag reveal"></span>
+</section>
+
+<!-- safety -->
+<section class="slide field">
+  <div class="topo-in"></div>
+  <p class="eyebrow a" style="--i:0">При беда</p>
+  <h2 class="a" style="--i:1">Номерата са винаги под ръка</h2>
+  <div class="nums" style="--n:2">
+    <div class="num a" style="--i:3"><b>112</b><span>Спешен телефон</span></div>
+    <div class="num a" style="--i:4"><b>1470</b><span>Планинска спасителна служба</span></div>
+  </div>
+</section>
+
+<!-- results -->
+<section class="slide">
+  <p class="eyebrow a" style="--i:0">Какво направихме досега</p>
+  <h2 class="a" style="--i:1">Сайтът работи</h2>
+  <div class="nums">
+    <div class="num a" style="--i:3"><b class="count" data-to="8">8</b><span>пътеки досега, и още идват</span></div>
+    <div class="num a" style="--i:4"><b>1</b><span>проверена на място: Галунка</span></div>
+    <div class="num a" style="--i:5"><b>2</b><span>езика: БГ и EN</span></div>
+  </div>
+</section>
+
+<section class="slide field ask">
+  <div class="topo-in"></div>
+  <p class="eyebrow a" style="--i:0">Въпрос към вас</p>
+  <h2 class="a" style="--i:1;font-size:88px">Как мислите, има ли в сайта неща,<br>които почти никой не забелязва?</h2>
+  <p class="lead frag" style="max-width:none;font-size:52px;font-weight:600;color:var(--leaf)">Да видим.</p>
+</section>
+
+<section class="slide vid" data-video="assets/video/3-secret.mp4">
+  <video src="assets/video/3-secret.mp4" playsinline preload="auto"></video>
+  <div class="ph"><div class="topo-in"></div>
+    <h1 class="a" style="--i:0;color:var(--field-ink)">Скритите неща</h1>
+  </div>
+</section>
+
+<!-- next -->
+<section class="slide wide">
+  <p class="eyebrow a" style="--i:0">Какво предстои</p>
+  <h2 class="a" style="--i:1">Следващите стъпки</h2>
+  <div class="steps">
+    <div class="step a" style="--i:3"><i>1</i><span>Минаваме и останалите 7 пътеки на място</span></div>
+    <div class="step a" style="--i:4"><i>2</i><span>Наши снимки на всяка пътека</span></div>
+    <div class="step a" style="--i:5"><i>3</i><span>Хората споделят снимки и отзиви</span></div>
+  </div>
+</section>
+
+<!-- team -->
+<section class="slide">
+  <p class="eyebrow a" style="--i:0">Екип</p>
+  <h2 class="a" style="--i:1">Направихме го заедно</h2>
+  <div class="cards" style="grid-template-columns:1fr 1fr;max-width:1300px">
+    <div class="card a" style="--i:3"><h3 style="font-size:64px">Калоян</h3></div>
+    <div class="card a" style="--i:4"><h3 style="font-size:64px">Пламен</h3></div>
+  </div>
+  <p class="lead a" style="--i:6;max-width:none">12 З клас · всичко направихме заедно</p>
+</section>
+
+<!-- outro video -->
+<section class="slide vid" data-video="assets/video/4-outro.mp4">
+  <video src="assets/video/4-outro.mp4" playsinline preload="auto"></video>
+  <div class="ph"><div class="topo-in"></div>
+    <h1 class="a" style="--i:0;color:var(--field-ink)">Ще се видим<br>на <span style="color:var(--leaf)">Витоша</span>.</h1>
+    <p class="lead a" style="--i:1;max-width:none">Въпроси?</p>
+  </div>
+</section>
+
+<div id="bar"></div>
+</div>
+<div id="help">→ / клик напред · ← назад · F цял екран · M музика</div>
+
+<script>
+// navigation: → space enter pagedown click = next (shows a hidden line first), ← pageup = back, F = fullscreen
+const stage = document.getElementById("stage")
+const slides = [...document.querySelectorAll(".slide")]
+const bar = document.getElementById("bar")
+let cur = 0
+
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080)
+  stage.style.transform = `scale(${s}) translate(-50%, -50%)`
+}
+addEventListener("resize", fit); fit()
+
+// video slides: if the file is missing, show the fallback card instead of a black screen
+slides.forEach((s) => {
+  const v = s.querySelector("video")
+  if (!v) return
+  v.addEventListener("error", () => s.classList.add("missing"))
+  v.addEventListener("ended", () => { v.pause(); if (s.classList.contains("on")) music(true) })
+})
+
+function show(i) {
+  i = Math.max(0, Math.min(slides.length - 1, i))
+  slides.forEach((s, k) => {
+    const on = k === i
+    if (on && !s.classList.contains("on")) {
+      // replay arrival animations every time
+      s.querySelectorAll(".a").forEach((el) => { el.style.animation = "none"; el.offsetHeight; el.style.animation = "" })
+    }
+    s.classList.toggle("on", on)
+    const v = s.querySelector("video")
+    if (v) { if (on && !s.classList.contains("missing")) { v.currentTime = 0; v.play().catch(() => {}) } else v.pause() }
+    if (on) music(!(v && !s.classList.contains("missing")))
+    if (!on) setTimeout(() => { if (!s.classList.contains("on")) s.querySelectorAll(".frag").forEach((f) => f.classList.remove("shown")) }, 700)
+  })
+  cur = i
+  // camera over the contour map: each slide sits at its own spot, the move between them is eased
+  const ang = i * 2.399, r = 70 + (i % 3) * 35
+  stage.style.setProperty("--px", Math.round(Math.cos(ang) * r) + "px")
+  stage.style.setProperty("--py", Math.round(Math.sin(ang) * r * 0.7) + "px")
+  stage.style.setProperty("--ps", (1 + (i % 4) * 0.035).toFixed(3))
+  stage.style.setProperty("--pr", ((i % 2 ? 1 : -1) * 1.5) + "deg")
+  bar.style.width = (i / (slides.length - 1)) * 100 + "%"
+  history.replaceState(null, "", "#" + (i + 1))
+}
+// background music under the cards (Hotel), fades out while a video plays and back in after.
+// browsers only allow sound after the first click / key press, so it starts on the first one. M = music on/off
+const bgm = new Audio("assets/audio/cards-hotel.mp3"); bgm.loop = true; bgm.volume = 0
+const BGV = 0.32; let bgOn = true, bgWant = false, fadeT
+function music(want) {
+  bgWant = want; clearInterval(fadeT)
+  const target = want && bgOn ? BGV : 0
+  if (target > 0 && bgm.paused) bgm.play().catch(() => {})
+  fadeT = setInterval(() => {
+    const d = target - bgm.volume, step = 0.02
+    if (Math.abs(d) <= step) { bgm.volume = target; clearInterval(fadeT); if (target === 0) bgm.pause(); return }
+    bgm.volume = Math.max(0, Math.min(1, bgm.volume + Math.sign(d) * step))
+  }, 40)
+}
+const kick = () => { if (bgWant && bgOn && bgm.paused) music(true) }
+addEventListener("pointerdown", kick); addEventListener("keydown", kick)
+
+function next() {
+  // a video that the browser did not let start: the press starts it instead of skipping it
+  const v = slides[cur].querySelector("video")
+  if (v && !slides[cur].classList.contains("missing") && v.paused && v.currentTime < 0.2) { v.play().catch(() => {}); return }
+  const f = slides[cur].querySelector(".frag:not(.shown)")
+  if (f) { f.classList.add("shown"); return }
+  show(cur + 1)
+}
+function prev() {
+  const shown = [...slides[cur].querySelectorAll(".frag.shown")]
+  if (shown.length) { shown.at(-1).classList.remove("shown"); return }
+  show(cur - 1)
+}
+addEventListener("keydown", (e) => {
+  if (["ArrowRight", "ArrowDown", " ", "Enter", "PageDown", "n", "N"].includes(e.key)) { e.preventDefault(); next() }
+  else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p", "P"].includes(e.key)) { e.preventDefault(); prev() }
+  else if (e.key === "m" || e.key === "M") { bgOn = !bgOn; music(bgWant) }
+  else if (e.key === "Home") show(0)
+  else if (e.key === "End") show(slides.length - 1)
+  else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}) }
+})
+addEventListener("click", (e) => { (e.clientX < innerWidth * 0.2 ? prev : next)() })
+addEventListener("contextmenu", (e) => { e.preventDefault(); prev() })
+
+// hide the mouse and the help text after 2 s without moving
+let idle
+addEventListener("mousemove", () => { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2000) })
+idle = setTimeout(() => document.body.classList.add("idle"), 4000)
+
+show(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1))
+</script>
+</body>
+</html>
